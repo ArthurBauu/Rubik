@@ -11,6 +11,12 @@ typedef struct s_cubie_move
 }	t_cubie_move;
 
 static const char	g_colors[6] = {'U', 'R', 'F', 'D', 'L', 'B'};
+/*
+** Je retrouve ici les indices des autocollants pour chaque position, dans
+** l'ordre explique pour t_cubie_cube dans rubik.h. La ligne correspondante
+** de g_corner_colors ou g_edge_colors me donne la piece de ce numero et
+** l'ordre de ses couleurs quand elle est resolue.
+*/
 static const unsigned char	g_corner_facelets[8][3] = {
 	{8, 9, 20}, {6, 18, 38}, {0, 36, 47}, {2, 45, 11},
 	{29, 26, 15}, {27, 44, 24}, {33, 53, 42}, {35, 17, 51}

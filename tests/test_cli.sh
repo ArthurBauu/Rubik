@@ -124,3 +124,25 @@ fi
 if ./rubik --generate --solve --stats --stats >/dev/null 2>&1; then
 	exit 1
 fi
+
+if [ -c /dev/full ]; then
+	check_write_failure()
+	{
+		if error=$(./rubik "$@" 2>&1 >/dev/full); then
+			echo "expected a write failure: $*" >&2
+			exit 1
+		fi
+		case "$error" in
+			*"cannot write"*) ;;
+			*) echo "missing write error: $*" >&2; exit 1 ;;
+		esac
+	}
+
+	check_write_failure "F"
+	check_write_failure ""
+	check_write_failure --2x2 "F"
+	check_write_failure --stats "F"
+	check_write_failure --generate --length 1
+	check_write_failure --generate --solve --length 1
+	check_write_failure --generate --solve --stats --length 1
+fi
