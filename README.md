@@ -134,7 +134,8 @@ make clean
 
 ## Organisation du code
 
-- `src/main.c` : interface en ligne de commande.
+- `src/main.c` : sélection du mode demandé.
+- `src/cli/` : traitement des options et exécution des modes de résolution, génération et visualisation.
 - `src/parser.c` : validation et analyse du mélange.
 - `src/cube.c` : représentation des 54 autocollants et mouvements de face.
 - `src/cubie.c` : conversion et opérations sur les coins et les arêtes.
