@@ -9,13 +9,15 @@
 #include <time.h>
 
 static int	parse_solve_options(int argc, char **argv, int start,
-		int *stats, int *timed, int *two_by_two, const char **input)
+		int *stats, int *timed, int *two_by_two, int *fridrich,
+		const char **input)
 {
 	int	index;
 
 	*stats = 0;
 	*timed = 0;
 	*two_by_two = 0;
+	*fridrich = 0;
 	index = start;
 	while (index < argc - 1)
 	{
@@ -25,11 +27,13 @@ static int	parse_solve_options(int argc, char **argv, int start,
 			*timed = 1;
 		else if (strcmp(argv[index], "--2x2") == 0 && !*two_by_two)
 			*two_by_two = 1;
+		else if (strcmp(argv[index], "--fridrich") == 0 && !*fridrich)
+			*fridrich = 1;
 		else
 			return (-1);
 		index++;
 	}
-	if (index != argc - 1 || (*timed && *two_by_two))
+	if (index != argc - 1 || (*two_by_two && (*timed || *fridrich)))
 		return (-1);
 	*input = argv[index];
 	return (0);
@@ -44,17 +48,18 @@ int	cli_solve(int argc, char **argv)
 	int			stats;
 	int			timed;
 	int			two_by_two;
+	int			fridrich;
 	const char	*input;
 	struct timespec	start;
 	struct timespec	end;
 	double			elapsed;
 
 	if (argc < 2 || parse_solve_options(argc, argv, 1, &stats, &timed,
-			&two_by_two, &input) != 0)
+			&two_by_two, &fridrich, &input) != 0)
 	{
-		fprintf(stderr, "usage: %s [--stats] [--timed] \"MIX\"\n"
+		fprintf(stderr, "usage: %s [--stats] [--timed] [--fridrich] \"MIX\"\n"
 			"       %s [--stats] --2x2 \"MIX\"\n"
-			"       %s --generate [--solve] [--timed] [--stats] "
+			"       %s --generate [--solve] [--timed] [--stats] [--fridrich] "
 			"[--length N] [--count N]\n",
 			argv[0], argv[0], argv[0]);
 		return (EXIT_FAILURE);
@@ -81,9 +86,11 @@ int	cli_solve(int argc, char **argv)
 	}
 	free_move_list(&mix);
 	if ((two_by_two && solve_cube_2x2(&cube, &solution) != 0)
-		|| (!two_by_two && timed
+		|| (fridrich && solve_cube_fridrich(&cube, &solution) != 0)
+		|| (!two_by_two && !fridrich && timed
 			&& solve_cube_timed(&cube, &solution, DEFAULT_PHASE_TIME_MS) != 0)
-		|| (!two_by_two && !timed && solve_cube(&cube, &solution) != 0))
+		|| (!two_by_two && !fridrich && !timed
+			&& solve_cube(&cube, &solution) != 0))
 	{
 		if (errno == EINVAL)
 			fprintf(stderr, "rubik: invalid cube state\n");

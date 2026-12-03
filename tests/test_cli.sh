@@ -14,6 +14,21 @@ test "$(printf '%s\n' "$two_solution" | wc -w)" -gt 0
 if ./rubik --timed --2x2 "F" >/dev/null 2>&1; then
 	exit 1
 fi
+fridrich_mix="F R U2 B' L' D'"
+fridrich_solution=$(./rubik --fridrich "$fridrich_mix")
+test -z "$(./rubik "$fridrich_mix $fridrich_solution")"
+test -z "$(./rubik --fridrich "")"
+fridrich_stats=$(./rubik --stats --timed --fridrich "$fridrich_mix")
+printf '%s\n' "$fridrich_stats" | grep -q '^Mouvements: [0-9][0-9]*$'
+printf '%s\n' "$fridrich_stats" | grep -q '^Temps: [0-9][0-9]*\.[0-9][0-9]* s$'
+fridrich_solution=$(printf '%s\n' "$fridrich_stats" | sed -n '1s/^Solution: //p')
+test -z "$(./rubik "$fridrich_mix $fridrich_solution")"
+if ./rubik --fridrich --2x2 "F" >/dev/null 2>&1; then
+	exit 1
+fi
+if ./rubik --fridrich --fridrich "F" >/dev/null 2>&1; then
+	exit 1
+fi
 
 if ./rubik "F M" >/dev/null 2>&1; then
 	exit 1
@@ -122,6 +137,33 @@ if ./rubik --generate --stats >/dev/null 2>&1; then
 	exit 1
 fi
 if ./rubik --generate --solve --stats --stats >/dev/null 2>&1; then
+	exit 1
+fi
+generated=$(./rubik --fridrich --generate --solve --timed --stats --length 25 --count 2)
+printf '%s\n' "$generated" | awk '
+NR % 5 == 1 { if ($1 != "Mix" || NF != 27) exit 1; next }
+NR % 5 == 2 { if ($1 != "Solution" || NF < 3) exit 1; count = NF - 2; next }
+NR % 5 == 3 { if ($1 != "Mouvements:" || NF != 2 || $2 != count) exit 1; next }
+NR % 5 == 4 { if ($1 != "Temps:" || $2 !~ /^[0-9]+\.[0-9]+$/ || $3 != "s" || NF != 3) exit 1; next }
+{ if (NF != 0) exit 1 }
+END { if (NR != 9) exit 1 }'
+mix=$(printf '%s\n' "$generated" | sed -n '1s/^Mix 1: //p')
+solution=$(printf '%s\n' "$generated" | sed -n '2s/^Solution 1: //p')
+test -z "$(./rubik "$mix $solution")"
+mix=$(printf '%s\n' "$generated" | sed -n '6s/^Mix 2: //p')
+solution=$(printf '%s\n' "$generated" | sed -n '7s/^Solution 2: //p')
+test -z "$(./rubik "$mix $solution")"
+if ./rubik --generate --fridrich >/dev/null 2>&1; then
+	exit 1
+fi
+if ./rubik --generate --solve --fridrich --fridrich >/dev/null 2>&1; then
+	exit 1
+fi
+generated=$(./rubik --generate --solve --fridrich --length 1)
+mix=$(printf '%s\n' "$generated" | sed -n '1s/^Mix 1: //p')
+solution=$(printf '%s\n' "$generated" | sed -n '2s/^Solution 1: //p')
+test -z "$(./rubik "$mix $solution")"
+if ./rubik --generate --generate --solve --fridrich >/dev/null 2>&1; then
 	exit 1
 fi
 

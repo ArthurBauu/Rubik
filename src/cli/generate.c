@@ -35,11 +35,13 @@ static int	parse_positive_size(const char *argument, size_t *value)
 }
 
 static int	parse_generator_options(int argc, char **argv,
-		size_t *length, size_t *count, int *solve, int *timed, int *stats)
+		size_t *length, size_t *count, int *solve, int *timed, int *stats,
+		int *fridrich)
 {
 	int	length_seen;
 	int	count_seen;
 	int	solve_seen;
+	int	generate_seen;
 	int	index;
 
 	*length = 25;
@@ -47,13 +49,20 @@ static int	parse_generator_options(int argc, char **argv,
 	length_seen = 0;
 	count_seen = 0;
 	solve_seen = 0;
+	generate_seen = 0;
 	*solve = 0;
 	*timed = 0;
 	*stats = 0;
-	index = 2;
+	*fridrich = 0;
+	index = 1;
 	while (index < argc)
 	{
-		if (strcmp(argv[index], "--solve") == 0 && !solve_seen)
+		if (strcmp(argv[index], "--generate") == 0 && !generate_seen)
+		{
+			generate_seen = 1;
+			index++;
+		}
+		else if (strcmp(argv[index], "--solve") == 0 && !solve_seen)
 		{
 			*solve = 1;
 			solve_seen = 1;
@@ -67,6 +76,11 @@ static int	parse_generator_options(int argc, char **argv,
 		else if (strcmp(argv[index], "--stats") == 0 && !*stats)
 		{
 			*stats = 1;
+			index++;
+		}
+		else if (strcmp(argv[index], "--fridrich") == 0 && !*fridrich)
+		{
+			*fridrich = 1;
 			index++;
 		}
 		else if (strcmp(argv[index], "--length") == 0 && !length_seen
@@ -86,7 +100,7 @@ static int	parse_generator_options(int argc, char **argv,
 		else
 			return (-1);
 	}
-	return ((*timed || *stats) && !*solve ? -1 : 0);
+	return ((*timed || *stats || *fridrich) && !*solve ? -1 : 0);
 }
 
 static int	print_labeled_moves(const char *label, size_t number,
@@ -98,7 +112,7 @@ static int	print_labeled_moves(const char *label, size_t number,
 }
 
 static int	run_generator(size_t length, size_t count, int solve, int timed,
-		int stats)
+		int stats, int fridrich)
 {
 	t_move_list	scramble;
 	t_move_list	solution;
@@ -131,9 +145,10 @@ static int	run_generator(size_t length, size_t count, int solve, int timed,
 				fprintf(stderr, "rubik: failed to apply generated mix\n");
 				return (EXIT_FAILURE);
 			}
-			if ((timed && solve_cube_timed(&cube, &solution,
+			if ((fridrich && solve_cube_fridrich(&cube, &solution) != 0)
+				|| (!fridrich && timed && solve_cube_timed(&cube, &solution,
 					DEFAULT_PHASE_TIME_MS) != 0)
-				|| (!timed && solve_cube(&cube, &solution) != 0))
+				|| (!fridrich && !timed && solve_cube(&cube, &solution) != 0))
 			{
 				free_move_list(&scramble);
 				perror("rubik: cannot solve generated mix");
@@ -194,13 +209,14 @@ int	cli_generate(int argc, char **argv)
 	int		solve;
 	int		timed;
 	int		stats;
+	int		fridrich;
 
 	if (parse_generator_options(argc, argv, &length, &count, &solve,
-			&timed, &stats) != 0)
+			&timed, &stats, &fridrich) != 0)
 	{
 		fprintf(stderr, "usage: %s --generate [--solve] "
-			"[--timed] [--stats] [--length N] [--count N]\n", argv[0]);
+			"[--timed] [--stats] [--fridrich] [--length N] [--count N]\n", argv[0]);
 		return (EXIT_FAILURE);
 	}
-	return (run_generator(length, count, solve, timed, stats));
+	return (run_generator(length, count, solve, timed, stats, fridrich));
 }

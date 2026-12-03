@@ -277,6 +277,99 @@ static unsigned int	next_random(unsigned int *state)
 	return (*state);
 }
 
+static int	fridrich_stage(const t_cubie_cube *cube)
+{
+	int	i;
+
+	i = 4;
+	while (i < 8)
+	{
+		if (cube->edges[i] != i || cube->edge_orientation[i] != 0)
+			return (0);
+		i++;
+	}
+	i = 4;
+	while (i < 8)
+	{
+		if (cube->corners[i] != i || cube->corner_orientation[i] != 0
+			|| cube->edges[i + 4] != i + 4
+			|| cube->edge_orientation[i + 4] != 0)
+			return (1);
+		i++;
+	}
+	i = 0;
+	while (i < 4)
+	{
+		if (cube->corner_orientation[i] != 0 || cube->edge_orientation[i] != 0)
+			return (2);
+		i++;
+	}
+	return (3);
+}
+
+static void	test_fridrich(void)
+{
+	static const char *scrambles[] = {
+		"F R U2 B' L' D' R2 U F' D2",
+		"R U R' U R U2 R'",
+		"R U R' U' R' F R2 U' R' U' R U R' F'",
+		"R2 D' B' D F2 R F2 R2 U L' F2 U' B' L2 R D B' R'"
+	};
+	t_cube			cube;
+	t_cubie_cube	cubies;
+	t_move_list		mix;
+	t_move_list		solution;
+	size_t			test;
+	size_t			i;
+	int				stage;
+	int				oriented_before_solved;
+	int				seen_cross;
+	int				seen_f2l;
+
+	cube_init(&cube);
+	assert(solve_cube_fridrich(&cube, &solution) == 0);
+	assert(solution.length == 0);
+	free_move_list(&solution);
+	cube.stickers[0] = '?';
+	assert(solve_cube_fridrich(&cube, &solution) == -1 && errno == EINVAL);
+	assert(solve_cube_fridrich(NULL, &solution) == -1 && errno == EINVAL);
+	assert(solve_cube_fridrich(&cube, NULL) == -1 && errno == EINVAL);
+	test = 0;
+	while (test < sizeof(scrambles) / sizeof(scrambles[0]))
+	{
+		assert(parse_moves(scrambles[test], &mix, NULL) == 0);
+		cube_init(&cube);
+		assert(cube_apply_moves(&cube, &mix) == 0);
+		assert(solve_cube_fridrich(&cube, &solution) == 0);
+		assert(cube_to_cubie(&cube, &cubies) == 0);
+		stage = fridrich_stage(&cubies);
+		oriented_before_solved = 0;
+		seen_cross = stage == 1;
+		seen_f2l = stage == 2;
+		i = 0;
+		while (i < solution.length)
+		{
+			assert(cubie_apply_move(&cubies, solution.items[i]) == 0);
+			if (fridrich_stage(&cubies) > stage)
+				stage = fridrich_stage(&cubies);
+			if (fridrich_stage(&cubies) == 1 && !seen_f2l)
+				seen_cross = 1;
+			if (fridrich_stage(&cubies) == 2 && seen_cross)
+				seen_f2l = 1;
+			if (stage == 3 && seen_f2l && !cubie_is_solved(&cubies))
+				oriented_before_solved = 1;
+			i++;
+		}
+		assert(stage == 3 && cubie_is_solved(&cubies));
+		if (test == 0)
+			assert(seen_cross && seen_f2l && oriented_before_solved);
+		assert(cube_apply_moves(&cube, &solution) == 0 && cube_is_solved(&cube));
+		free_move_list(&solution);
+		free_move_list(&mix);
+		test++;
+	}
+}
+
 static void	test_solver_random_states(void)
 {
 	t_cube			cube;
@@ -318,6 +411,11 @@ static void	test_solver_random_states(void)
 		}
 		assert(cube_apply_moves(&cube, &solution) == 0);
 		assert(cube_is_solved(&cube));
+		free_move_list(&solution);
+		cube_init(&cube);
+		assert(cube_apply_moves(&cube, &mix) == 0);
+		assert(solve_cube_fridrich(&cube, &solution) == 0);
+		assert(cube_apply_moves(&cube, &solution) == 0 && cube_is_solved(&cube));
 		free_move_list(&solution);
 		test++;
 	}
@@ -361,6 +459,7 @@ int	main(void)
 	test_cubie_conversion_and_moves();
 	test_solver();
 	test_alternative_solvers();
+	test_fridrich();
 	test_timed_search_budget();
 	test_solver_random_states();
 	test_generated_scrambles();

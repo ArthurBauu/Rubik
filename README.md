@@ -12,6 +12,26 @@ make
 
 Cette commande construit l'exécutable `./rubik` ainsi que la bibliothèque statique `build/librubik.a`.
 
+## Options
+
+| Option | Fonction |
+|---|---|
+| `--stats` | Affiche la solution, son nombre de mouvements en métrique HTM et son temps de calcul. |
+| `--timed` | Recherche une solution avec le solveur temporel en deux phases. Avec `--fridrich`, cette option est acceptée mais ne modifie pas la résolution ; utilisez `--stats` pour afficher sa durée. |
+| `--2x2` | Résout uniquement les huit coins comme un cube 2×2. Incompatible avec `--timed` et `--fridrich`. |
+| `--fridrich` | Résout le cube 3×3 avec les étapes CFOP : croix, F2L, OLL et PLL. |
+| `--generate` | Génère des mélanges aléatoires au lieu de résoudre un mélange fourni ; par défaut, un mélange de 25 mouvements. |
+| `--length N` | En mode `--generate`, fixe à l'entier positif `N` le nombre de mouvements par mélange ; valeur par défaut : 25. |
+| `--count N` | En mode `--generate`, fixe à l'entier positif `N` le nombre de mélanges ; valeur par défaut : 1. |
+| `--solve` | En mode `--generate`, résout et affiche chaque mélange généré. |
+| `--visual` | Avec `rubik-visual`, ouvre la visualisation 3D du mélange et de sa solution. Cette option doit être le premier argument. |
+| `--full` | Avec `rubik-visual --visual`, anime également le mélange depuis un cube résolu avant d'animer la solution. |
+
+Pour résoudre un mélange fourni, placez les options avant le mélange. En mode
+`--generate`, `--stats`, `--timed` et `--fridrich` nécessitent `--solve` ;
+`--2x2` n'est pas disponible. Le mode `--visual` accepte `--full`,
+`--fridrich` et un mélange ; il utilise le solveur standard sans `--fridrich`.
+
 ## Utilisation
 
 Passez le mélange comme un seul argument, entre guillemets :
@@ -52,6 +72,22 @@ Le mode 2x2 accepte la même notation de mélange. Il construit un cube avec le 
 La sortie du mode `--2x2` résout les huit coins ; les centres et les arêtes du modèle interne ne sont pas pris en compte.
 Le solveur 2×2 n'est pas disponible dans le mode de visualisation 3D.
 
+Le mode `--fridrich` utilise les étapes CFOP : croix sur D, quatre paires
+coin-arête F2L, orientation de la dernière face (OLL), puis permutation
+de ses pièces (PLL). Il cherche les premières étapes et utilise des
+algorithmes pour la dernière face ; la solution n'est pas nécessairement
+optimale et peut être plus longue que celle du solveur standard.
+
+```sh
+./rubik --fridrich "F R U2 B' L' D'"
+./rubik --fridrich --stats --timed "F R U2 B' L' D'"
+```
+
+Avec `--fridrich`, `--timed` est accepté mais ne lance pas l'optimisation
+temporelle du solveur en deux phases : la solution reste une solution CFOP.
+`--stats` affiche le temps réellement écoulé. `--fridrich` et `--2x2`
+ne peuvent pas être combinés.
+
 ## Générer des mélanges
 
 Le générateur produit par défaut un mélange de 25 mouvements. `--length` définit le nombre de mouvements par mélange et `--count` le nombre de mélanges à générer. Chaque mélange est écrit sur une ligne :
@@ -84,6 +120,15 @@ Ajoutez `--stats` pour afficher le nombre de mouvements et le temps de résoluti
 ./rubik --generate --stats --timed --solve --length 25 --count 20
 ```
 
+Le solveur Fridrich fonctionne aussi avec la génération :
+
+```sh
+./rubik --generate --solve --fridrich --stats --count 5
+```
+
+Comme les autres options de résolution, `--fridrich` requiert `--solve`
+en mode génération. Il peut apparaître avant ou après `--generate`.
+
 Le temps inclut la préparation du cube et la résolution, mais pas la génération du mélange ni l'affichage. La première résolution peut inclure la construction des tables, réutilisées pour les mélanges suivants.
 
 ## Visualisation 3D (bonus)
@@ -94,9 +139,11 @@ Le mode graphique est optionnel et se compile séparément, sans ajouter de dép
 make visual
 ./rubik-visual --visual "F R U2 B' L' D'"
 ./rubik-visual --visual --full "F R U2 B' L' D'"
+./rubik-visual --visual --fridrich "F R U2 B' L' D'"
+./rubik-visual --visual --full --fridrich "F R U2 B' L' D'"
 ```
 
-Par défaut, la fenêtre commence sur le cube mélangé et anime la solution. Avec `--full`, elle anime d'abord le mélange à partir d'un cube résolu, puis se met en pause avant la solution. Appuyez sur Espace pour poursuivre, ou sur la flèche droite pour avancer pas à pas. Le titre indique la phase et la progression.
+Par défaut, la fenêtre commence sur le cube mélangé et anime la solution. Ajoutez `--fridrich` pour animer la solution CFOP plutôt que la solution standard. Avec `--full`, elle anime d'abord le mélange à partir d'un cube résolu, puis se met en pause avant la solution. Appuyez sur Espace pour poursuivre, ou sur la flèche droite pour avancer pas à pas. Le titre indique la phase et la progression.
 
 - Glisser avec le bouton gauche de la souris : tourner la vue.
 - Espace : mettre en pause ou reprendre.
@@ -140,6 +187,7 @@ make clean
 - `src/cube.c` : représentation des 54 autocollants et mouvements de face.
 - `src/cubie.c` : conversion et opérations sur les coins et les arêtes.
 - `src/solver.c` : tables de recherche et solveur en deux phases.
+- `src/fridrich.c` : solveur CFOP, tables de recherche et algorithmes OLL/PLL.
 - `src/playback.c` et `src/visual.c` : lecture des mouvements et affichage 3D optionnel.
 - `tests/` : tests unitaires et tests de l'exécutable.
 

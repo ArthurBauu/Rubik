@@ -1,7 +1,7 @@
 CC = cc
 CFLAGS = -Wall -Wextra -Werror -O2 -std=c99 -Iinclude
 BUILD_DIR = build
-CORE_SOURCES = src/parser.c src/cube.c src/cubie.c src/solver.c src/generator.c
+CORE_SOURCES = src/parser.c src/cube.c src/cubie.c src/solver.c src/fridrich.c src/generator.c
 CORE_OBJECTS = $(CORE_SOURCES:src/%.c=$(BUILD_DIR)/%.o)
 CLI_OBJECTS = $(BUILD_DIR)/cli/output.o $(BUILD_DIR)/cli/generate.o $(BUILD_DIR)/cli/solve.o
 SDL_CFLAGS = $(shell sdl2-config --cflags)
@@ -56,9 +56,13 @@ $(BUILD_DIR)/test_core: tests/test_core.c $(CORE_OBJECTS) include/rubik.h | $(BU
 $(BUILD_DIR)/test_playback: tests/test_playback.c $(BUILD_DIR)/playback.o $(BUILD_DIR)/parser.o $(BUILD_DIR)/cube.o include/visual.h
 	$(CC) $(CFLAGS) tests/test_playback.c $(BUILD_DIR)/playback.o $(BUILD_DIR)/parser.o $(BUILD_DIR)/cube.o -o $@
 
-test: rubik $(BUILD_DIR)/test_core $(BUILD_DIR)/test_playback
+$(BUILD_DIR)/test_visual_cli: tests/test_visual_cli.c $(BUILD_DIR)/cli/visual.o $(CORE_OBJECTS) include/visual.h
+	$(CC) $(CFLAGS) tests/test_visual_cli.c $(BUILD_DIR)/cli/visual.o $(CORE_OBJECTS) -o $@
+
+test: rubik $(BUILD_DIR)/test_core $(BUILD_DIR)/test_playback $(BUILD_DIR)/test_visual_cli
 	./$(BUILD_DIR)/test_core
 	./$(BUILD_DIR)/test_playback
+	./$(BUILD_DIR)/test_visual_cli
 	sh tests/test_cli.sh
 
 clean:
